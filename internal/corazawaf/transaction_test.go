@@ -806,6 +806,49 @@ func TestHeaderSetters(t *testing.T) {
 	}
 }
 
+func TestRequestCookiesNotURLDecoded(t *testing.T) {
+	waf := NewWAF()
+	tx := waf.NewTransaction()
+	// Issue 18898: '+' in a base64 cookie was decoded to a space, so CRS 932150 matched "!cc ".
+	tx.AddRequestHeader("Cookie", "first=x%20y; GNPID=!cc+2BiUE=;\tsp = v ; =emptyname")
+	tests := map[string]string{
+		"first": "x%20y",
+		"GNPID": "!cc+2BiUE=",
+		"sp":    " v ",
+		"":      "emptyname",
+	}
+	for name, want := range tests {
+		got := tx.variables.requestCookies.Get(name)
+		if len(got) != 1 || got[0] != want {
+			t.Errorf("cookie %q: expected [%q], got %q", name, want, got)
+		}
+	}
+	names := collectionValues(t, tx.variables.requestCookiesNames)
+	if len(names) != len(tests) {
+		t.Errorf("expected %d cookie names, got %q", len(tests), names)
+	}
+	for _, n := range names {
+		if strings.TrimSpace(n) != n {
+			t.Errorf("cookie name %q has surrounding spaces", n)
+		}
+	}
+	if err := tx.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestArgsGetStillURLDecoded(t *testing.T) {
+	waf := NewWAF()
+	tx := waf.NewTransaction()
+	tx.ProcessURI("/path?a=b+c%20d", "GET", "HTTP/1.1")
+	if got := tx.variables.argsGet.Get("a"); len(got) != 1 || got[0] != "b c d" {
+		t.Errorf("expected [\"b c d\"], got %q", got)
+	}
+	if err := tx.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
 func collectionValues(t *testing.T, col collection.Collection) []string {
 	t.Helper()
 	var values []string

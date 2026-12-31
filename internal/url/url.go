@@ -11,6 +11,15 @@ import (
 // It takes separators as parameter, for example: & or ; or &;
 // It returns error if the query string is malformed.
 func ParseQuery(query string, separator byte) map[string][]string {
+	return doParseQuery(query, separator, true)
+}
+
+// ParseQueryWithoutUnescape is a sibling of ParseQuery, but without performing URL unescape of keys and values.
+func ParseQueryWithoutUnescape(query string, separator byte) map[string][]string {
+	return doParseQuery(query, separator, false)
+}
+
+func doParseQuery(query string, separator byte, urlUnescape bool) map[string][]string {
 	m := make(map[string][]string)
 	for query != "" {
 		key := query
@@ -26,8 +35,10 @@ func ParseQuery(query string, separator byte) map[string][]string {
 		if i := strings.IndexByte(key, '='); i >= 0 {
 			key, value = key[:i], key[i+1:]
 		}
-		key = QueryUnescape(key)
-		value = QueryUnescape(value)
+		if urlUnescape {
+			key = QueryUnescape(key)
+			value = QueryUnescape(value)
+		}
 		m[key] = append(m[key], value)
 	}
 	return m
