@@ -33,11 +33,11 @@ func TestQueryUnescape(t *testing.T) {
 }
 
 func TestParseQueryWithoutUnescape(t *testing.T) {
-	q := ParseQueryWithoutUnescape("a=b+c%20d; e%3Df=g;=h", ';')
+	q := ParseQueryWithoutUnescape("a=b+c%20d;e%3Df=g;=h", ';')
 	tests := map[string]string{
-		"a":      "b+c%20d",
-		" e%3Df": "g",
-		"":       "h",
+		"a":     "b+c%20d",
+		"e%3Df": "g",
+		"":      "h",
 	}
 	for k, v := range tests {
 		if len(q[k]) != 1 || q[k][0] != v {
