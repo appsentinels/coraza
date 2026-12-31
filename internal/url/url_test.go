@@ -31,3 +31,30 @@ func TestQueryUnescape(t *testing.T) {
 		}
 	}
 }
+
+func TestParseQueryWithoutUnescape(t *testing.T) {
+	q := ParseQueryWithoutUnescape("a=b+c%20d; e%3Df=g;=h", ';')
+	tests := map[string]string{
+		"a":      "b+c%20d",
+		" e%3Df": "g",
+		"":       "h",
+	}
+	for k, v := range tests {
+		if len(q[k]) != 1 || q[k][0] != v {
+			t.Errorf("key %q: expected [%q], got %q", k, v, q[k])
+		}
+	}
+	if len(q) != len(tests) {
+		t.Errorf("expected %d keys, got %d: %q", len(tests), len(q), q)
+	}
+}
+
+func TestParseQueryStillUnescapes(t *testing.T) {
+	q := ParseQuery("a=b+c%20d&e%3Df=g", '&')
+	if len(q["a"]) != 1 || q["a"][0] != "b c d" {
+		t.Errorf("expected [\"b c d\"], got %q", q["a"])
+	}
+	if len(q["e=f"]) != 1 || q["e=f"][0] != "g" {
+		t.Errorf("expected [\"g\"], got %q", q["e=f"])
+	}
+}

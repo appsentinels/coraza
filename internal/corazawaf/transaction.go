@@ -321,9 +321,12 @@ func (tx *Transaction) AddRequestHeader(key string, value string) {
 			tx.variables.reqbodyProcessor.Set("MULTIPART")
 		}
 	case "cookie":
-		// Cookies use the same syntax as GET params but with semicolon (;) separator
-		values := urlutil.ParseQuery(value, ';')
+		// Cookies are split on semicolon (;) but, like ModSecurity, are not URL decoded:
+		// decoding turned '+' in base64 values into spaces and caused false positives.
+		// Spaces around the name are trimmed ("a=1; b=2" gives "b", not " b").
+		values := urlutil.ParseQueryWithoutUnescape(value, ';')
 		for k, vr := range values {
+			k = strings.Trim(k, " \t")
 			for _, v := range vr {
 				tx.variables.requestCookies.Add(k, v)
 			}
